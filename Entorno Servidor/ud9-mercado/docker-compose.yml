@@ -1,0 +1,42 @@
+services:
+  web:
+    image: php:8.2-apache
+    container_name: ud9-web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      - db
+    command: >
+      bash -c "
+      docker-php-ext-install pdo pdo_mysql &&
+      apache2-foreground
+      "
+
+  db:
+    image: mysql:8.0
+    container_name: ud9-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: mercado_gremio
+      MYSQL_USER: dwes
+      MYSQL_PASSWORD: dwes
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: ud9-pma
+    environment:
+      PMA_HOST: db
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+
+volumes:
+  mysql_data:
