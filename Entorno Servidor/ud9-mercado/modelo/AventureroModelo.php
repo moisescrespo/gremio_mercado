@@ -36,17 +36,33 @@ final class AventureroModelo
 
     /**
      * LOGIN SEGURO.
-     * 1) Se busca al usuario con una sentencia preparada (el texto tecleado
-     *    nunca forma parte del SQL).
-     * 2) La contraseña se comprueba en PHP con password_verify() contra el hash.
+     * 1) Se busca al usuario con una sentencia preparada.
+     * 2) La contraseña se comprueba con password_verify().
+     * 3) Nunca se devuelve el hash.
      */
     public function login(string $usuario, string $clave): ?array
     {
-        // TODO 5.1 · Busca al aventurero por usuario con una sentencia preparada.
-        //            Necesitas: id, usuario, nombre, clase y password_hash.
-        // TODO 5.2 · Si no existe o password_verify($clave, $hash) es false → return null.
-        // TODO 5.3 · Quita password_hash de la fila antes de devolverla.
-        throw new Pendiente('Paso 5: completa AventureroModelo::login()');
+        $stmt = $this->pdo->prepare(
+            'SELECT id, usuario, nombre, clase, password_hash
+               FROM aventureros
+              WHERE usuario = ?'
+        );
+
+        $stmt->execute([$usuario]);
+
+        $fila = $stmt->fetch();
+
+        if (!$fila) {
+            return null;
+        }
+
+        if (!password_verify($clave, $fila['password_hash'])) {
+            return null;
+        }
+
+        unset($fila['password_hash']);
+
+        return $fila;
     }
 
     /**
@@ -59,12 +75,12 @@ final class AventureroModelo
     public function loginInseguro(string $usuario, string $clave): array
     {
         $sql = "SELECT id, usuario FROM legado_usuarios
-                 WHERE usuario = '$usuario' AND password = '$clave'";   // ¡NUNCA!
+                 WHERE usuario = '$usuario' AND password = '$clave'"; // ¡NUNCA!
+
         try {
             $fila = $this->pdo->query($sql)->fetch();
             return [$fila ?: null, $sql];
         } catch (PDOException $ex) {
-            // Un error de sintaxis también le da pistas al atacante
             return [null, $sql . "\n\n-- ERROR: " . $ex->getMessage()];
         }
     }
