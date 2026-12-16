@@ -10,8 +10,6 @@ final class ObjetoModelo
     public const TIPOS = ['Arma', 'Armadura', 'Poción', 'Pergamino', 'Herramienta'];
     public const RAREZAS = ['Común', 'Rara', 'Épica', 'Legendaria'];
 
-    // Lista blanca para ORDER BY: los nombres de columna NO se pueden
-    // pasar como parámetro (?), así que solo aceptamos valores conocidos.
     private const ORDENES = [
         'nombre' => 'nombre ASC',
         'precio_asc' => 'precio ASC',
@@ -21,10 +19,6 @@ final class ObjetoModelo
 
     public function __construct(private PDO $pdo) {}
 
-    /**
-     * Catálogo con filtros opcionales. La consulta se construye por piezas,
-     * pero los VALORES van siempre como parámetros con nombre.
-     */
     public function listar(?string $tipo = null, ?int $precioMax = null, bool $soloStock = false, string $orden = 'nombre'): array
     {
         $sql = 'SELECT id, nombre, tipo, rareza, precio, stock FROM objetos WHERE 1 = 1';
@@ -70,26 +64,64 @@ final class ObjetoModelo
 
     public function buscar(int $id): ?array
     {
-        // TODO 4.1 · SELECT * ... WHERE id = ? (sentencia preparada)
-        // Ojo: fetch() devuelve false si no hay fila; aquí hay que devolver null.
-        throw new Pendiente('Paso 4: completa ObjetoModelo::buscar()');
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM objetos WHERE id = ?'
+        );
+
+        $stmt->execute([$id]);
+
+        $fila = $stmt->fetch();
+
+        return $fila ?: null;
     }
 
     /** INSERT. Devuelve el id generado por AUTO_INCREMENT. */
     public function crear(array $d): int
     {
-        // TODO 4.2 · INSERT con parámetros con nombre (:nombre, :tipo, ...).
-        // Si la descripción viene vacía, guarda NULL.
-        // Devuelve el id generado con lastInsertId().
-        throw new Pendiente('Paso 4: completa ObjetoModelo::crear()');
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO objetos
+            (nombre, tipo, rareza, precio, stock, descripcion)
+            VALUES
+            (:nombre, :tipo, :rareza, :precio, :stock, :descripcion)'
+        );
+
+        $stmt->execute([
+            ':nombre' => $d['nombre'],
+            ':tipo' => $d['tipo'],
+            ':rareza' => $d['rareza'],
+            ':precio' => $d['precio'],
+            ':stock' => $d['stock'],
+            ':descripcion' => $d['descripcion'] === '' ? null : $d['descripcion'],
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
     }
 
     /** UPDATE. Devuelve cuántas filas han cambiado. */
     public function actualizar(int $id, array $d): int
     {
-        // TODO 4.3 · UPDATE ... SET ... WHERE id = :id
-        // Devuelve rowCount(): ¿qué vale si no cambias ningún dato?
-        throw new Pendiente('Paso 4: completa ObjetoModelo::actualizar()');
+        $stmt = $this->pdo->prepare(
+            'UPDATE objetos
+                SET nombre = :nombre,
+                    tipo = :tipo,
+                    rareza = :rareza,
+                    precio = :precio,
+                    stock = :stock,
+                    descripcion = :descripcion
+              WHERE id = :id'
+        );
+
+        $stmt->execute([
+            ':id' => $id,
+            ':nombre' => $d['nombre'],
+            ':tipo' => $d['tipo'],
+            ':rareza' => $d['rareza'],
+            ':precio' => $d['precio'],
+            ':stock' => $d['stock'],
+            ':descripcion' => $d['descripcion'] === '' ? null : $d['descripcion'],
+        ]);
+
+        return $stmt->rowCount();
     }
 
     /**
@@ -98,9 +130,13 @@ final class ObjetoModelo
      */
     public function borrar(int $id): int
     {
-        // TODO 4.4 · DELETE ... WHERE id = ? y devuelve rowCount().
-        // No captures aquí la PDOException: la trata objeto_borrar.php.
-        throw new Pendiente('Paso 4: completa ObjetoModelo::borrar()');
+        $stmt = $this->pdo->prepare(
+            'DELETE FROM objetos WHERE id = ?'
+        );
+
+        $stmt->execute([$id]);
+
+        return $stmt->rowCount();
     }
 
     /**

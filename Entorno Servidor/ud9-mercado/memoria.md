@@ -1,10 +1,10 @@
 # RESPUESTAS · UD9 Mercado del Gremio
 
 ## Paso 1
-Captura: pendiente
+Captura: Realizada
 
 ## Paso 3 · Modos de Fetch
-Pendiente
+Realizado
 
 ## Paso 5 · Login seguro e Inyección SQL
 Pendiente
