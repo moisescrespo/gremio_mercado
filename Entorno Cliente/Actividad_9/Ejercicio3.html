@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Validación Numérica</title>
+</head>
+<body>
+  <form id="miFormulario">
+    <label for="edad">Edad:</label>
+    <input type="text" id="edad" name="edad" required>
+    <br><br>
+    <label for="codigoPostal">Código Postal:</label>
+    <input type="text" id="codigoPostal" name="codigoPostal" required>
+    <br><br>
+    <button type="submit">Validar y Enviar</button>
+  </form>
+  <p id="mensaje"></p>
+
+  <script>
+    document.getElementById('miFormulario').addEventListener('submit', function(evento) {
+      evento.preventDefault(); // Evita el envío tradicional
+
+      const edad = document.getElementById('edad').value;
+      const cp = document.getElementById('codigoPostal').value;
+      const mensaje = document.getElementById('mensaje');
+
+      // Expresión regular: solo dígitos del 0 al 9, al menos un carácter
+      const regexSoloNumeros = /^\d+$/;
+
+      if (regexSoloNumeros.test(edad) && regexSoloNumeros.test(cp)) {
+        mensaje.style.color = 'green';
+        mensaje.textContent = 'Datos válidos. Formulario enviado correctamente.';
+      } else {
+        mensaje.style.color = 'red';
+        mensaje.textContent = 'Error: Ambos campos deben contener únicamente números enteros.';
+      }
+    });
+  </script>
+</body>
+</html>

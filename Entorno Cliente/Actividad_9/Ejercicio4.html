@@ -1,0 +1,20 @@
+<div id="padre" style="padding: 30px; background-color: #d1e7dd; cursor: pointer;">
+  Soy el Elemento Padre
+  <button id="hijo" style="margin-left: 15px;">Soy el Botón Hijo</button>
+</div>
+
+<script>
+  const padre = document.getElementById('padre');
+  const hijo = document.getElementById('hijo');
+
+  // Por defecto, el tercer parámetro es false (fase de burbujeo)
+  padre.addEventListener('click', () => {
+    console.log('2. Se ejecutó el clic en el PADRE (por burbujeo)');
+  });
+
+  hijo.addEventListener('click', (evento) => {
+    console.log('1. Se ejecutó el clic en el HIJO');
+    // Si quisieras evitar que el padre se entere, descomenta la siguiente línea:
+    // evento.stopPropagation();
+  });
+</script>

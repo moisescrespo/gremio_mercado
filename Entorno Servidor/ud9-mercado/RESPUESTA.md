@@ -134,7 +134,7 @@ umbrales de precio, además de coordinar las pruebas de transacciones y CSV.
 ![Visualización SVG y Chart.js](cap/PASO8.png)
 
 ### Paso 9 · Contraste mysqli
-![Contraste PDO y mysqli](cap/PASO9.png)
+![Contraste PDO y mysqli](cap/PASO9.png) 
 
 ## Uso de IA
 
