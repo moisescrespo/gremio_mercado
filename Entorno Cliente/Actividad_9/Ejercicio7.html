@@ -1,7 +1,0 @@
-// Usando max-age (86400 segundos = 24 horas)
-document.cookie = "preferenciaTema=oscuro; max-age=86400; path=/; SameSite=Lax";
-
-// Alternativa equivalente usando expires con objeto Date:
-const fecha = new Date();
-fecha.setTime(fecha.getTime() + (24 * 60 * 60 * 1000)); // Suma 24 horas en milisegundos
-document.cookie = `preferenciaTema=oscuro; expires=${fecha.toUTCString()}; path=/; SameSite=Lax`;
