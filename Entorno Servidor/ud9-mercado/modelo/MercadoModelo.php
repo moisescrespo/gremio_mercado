@@ -7,22 +7,14 @@ declare(strict_types=1);
  */
 final class MercadoModelo
 {
-    /** Pasos ejecutados en la última compra, para enseñarlos en pantalla. */
+    /** Pasos ejecutados en la última compra. */
     public array $traza = [];
 
     public function __construct(private PDO $pdo) {}
 
     /**
-     * Un aventurero compra $cantidad unidades de un objeto.
+     * Un aventurero compra una cantidad de unidades de un objeto.
      *
-     * Son CUATRO escrituras que tienen que ocurrir todas o ninguna:
-     * 1. restar el oro al aventurero
-     * 2. restar el stock al objeto
-     * 3. meter el objeto en su zurrón
-     * 4. registrar la compra
-     *
-     * @param bool $conTransaccion false = versión SIN transacción
-     * @param bool $forzarFallo true = simula un fallo después de cobrar
      * @throws DomainException si no hay oro o stock suficiente
      * @throws PDOException si falla la base de datos
      */
@@ -40,8 +32,6 @@ final class MercadoModelo
         }
 
         try {
-
-            // 1. Iniciar la transacción
             if ($conTransaccion) {
                 $this->pdo->beginTransaction();
                 $this->traza[] = 'Transacción iniciada.';
@@ -49,7 +39,7 @@ final class MercadoModelo
                 $this->traza[] = 'Compra SIN transacción.';
             }
 
-            // 2. Consultar el oro del aventurero
+            // Consultar el oro del aventurero
             $sqlAventurero = 'SELECT oro FROM aventureros WHERE id = ?';
 
             if ($conTransaccion) {
@@ -69,7 +59,7 @@ final class MercadoModelo
 
             $this->traza[] = "Oro disponible: $oro.";
 
-            // 3. Consultar el precio y el stock del objeto
+            // Consultar precio y stock
             $sqlObjeto = 'SELECT precio, stock FROM objetos WHERE id = ?';
 
             if ($conTransaccion) {
@@ -94,14 +84,14 @@ final class MercadoModelo
             $this->traza[] = "Stock disponible: $stock.";
             $this->traza[] = "Coste total: $total.";
 
-            // 4. Comprobar stock suficiente
+            // Comprobar stock
             if ($stock < $cantidad) {
                 throw new DomainException(
                     'No hay stock suficiente para realizar la compra.'
                 );
             }
 
-            // 5. Comprobar oro suficiente
+            // Comprobar oro
             if ($oro < $total) {
                 throw new DomainException(
                     'El aventurero no tiene oro suficiente.'
@@ -110,7 +100,7 @@ final class MercadoModelo
 
             $this->traza[] = 'Comprobaciones de oro y stock superadas.';
 
-            // 6. Restar oro al aventurero
+            // Restar oro
             $stmt = $this->pdo->prepare(
                 'UPDATE aventureros
                  SET oro = oro - :total
@@ -124,7 +114,7 @@ final class MercadoModelo
 
             $this->traza[] = "Se han descontado $total de oro.";
 
-            // 7. Simular un fallo después de cobrar
+            // Simular fallo
             if ($forzarFallo) {
                 $this->traza[] = 'Se ha producido un fallo simulado.';
 
@@ -133,7 +123,7 @@ final class MercadoModelo
                 );
             }
 
-            // 8. Restar stock del objeto
+            // Restar stock
             $stmt = $this->pdo->prepare(
                 'UPDATE objetos
                  SET stock = stock - :cantidad
@@ -147,7 +137,7 @@ final class MercadoModelo
 
             $this->traza[] = "Se han descontado $cantidad unidades del stock.";
 
-            // 9. Añadir el objeto al zurrón del aventurero
+            // Añadir al zurrón
             $stmt = $this->pdo->prepare(
                 'INSERT INTO zurron
                     (aventurero_id, objeto_id, cantidad)
@@ -165,7 +155,7 @@ final class MercadoModelo
 
             $this->traza[] = 'Objeto añadido o actualizado en el zurrón.';
 
-            // 10. Registrar la compra
+            // Registrar compra
             $stmt = $this->pdo->prepare(
                 'INSERT INTO compras
                     (aventurero_id, objeto_id, cantidad, precio_unitario)
@@ -182,10 +172,8 @@ final class MercadoModelo
 
             $this->traza[] = 'Compra registrada correctamente.';
 
-            // 11. Confirmar la transacción
             if ($conTransaccion) {
                 $this->pdo->commit();
-
                 $this->traza[] = 'COMMIT realizado. Compra confirmada.';
             } else {
                 $this->traza[] = 'Compra realizada sin transacción.';
@@ -193,10 +181,8 @@ final class MercadoModelo
 
         } catch (Throwable $ex) {
 
-            // Deshacer los cambios si existe una transacción activa
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
-
                 $this->traza[] = 'ROLLBACK realizado. Cambios deshechos.';
             } else {
                 $this->traza[] = 'No hay transacción activa para deshacer cambios.';
@@ -204,14 +190,12 @@ final class MercadoModelo
 
             $this->traza[] = 'Error: ' . $ex->getMessage();
 
-            // Relanzar la excepción
             throw $ex;
         }
     }
 
     /**
      * Oro gastado por cada aventurero.
-     * LEFT JOIN para incluir a quien no ha comprado.
      */
     public function oroGastadoPorAventurero(): array
     {
@@ -226,6 +210,9 @@ final class MercadoModelo
         )->fetchAll();
     }
 
+    /**
+     * Últimas compras registradas.
+     */
     public function ultimasCompras(int $limite = 10): array
     {
         $stmt = $this->pdo->prepare(
@@ -252,10 +239,10 @@ final class MercadoModelo
     /**
      * Importa o actualiza objetos desde un CSV separado por ';'.
      *
-     * Cabecera esperada:
+     * Cabecera:
      * nombre;tipo;rareza;precio;stock;descripcion
      *
-     * Este método corresponde al Paso 7.
+     * Si alguna línea es incorrecta, se deshacen todos los cambios.
      *
      * @return array{insertados:int, actualizados:int, errores:list<string>}
      */
@@ -276,18 +263,147 @@ final class MercadoModelo
             'descripcion'
         ];
 
-        // TODO 7.1 · Abrir el fichero con fopen().
+        // 7.1 Abrir el fichero para lectura
+        $f = @fopen($ruta, 'r');
 
-        // TODO 7.2 · Leer y validar la cabecera.
+        if ($f === false) {
+            throw new RuntimeException(
+                'No se ha podido abrir el fichero CSV.'
+            );
+        }
 
-        // TODO 7.3 · Preparar INSERT ... ON DUPLICATE KEY UPDATE.
+        try {
 
-        // TODO 7.4 · Recorrer y validar las líneas del CSV.
+            // 7.2 Leer cabecera
+            $cabecera = fgetcsv($f, null, ';', '"', '');
 
-        // TODO 7.5 · Confirmar o deshacer la transacción.
+            if ($cabecera === false) {
+                throw new DomainException(
+                    'El fichero CSV está vacío.'
+                );
+            }
 
-        throw new Pendiente(
-            'Paso 7: completa MercadoModelo::importarCsv()'
-        );
+            // Eliminar BOM UTF-8 de la primera columna
+            $cabecera[0] = preg_replace(
+                '/^\xEF\xBB\xBF/',
+                '',
+                $cabecera[0]
+            );
+
+            // Comprobar la cabecera
+            if ($cabecera !== $esperada) {
+                throw new DomainException(
+                    'La cabecera del CSV no es correcta.'
+                );
+            }
+
+            // 7.3 Preparar INSERT con actualización de duplicados
+            $sql = '
+                INSERT INTO objetos
+                    (nombre, tipo, rareza, precio, stock, descripcion)
+                VALUES
+                    (:nombre, :tipo, :rareza, :precio, :stock, :descripcion) AS nuevo
+                ON DUPLICATE KEY UPDATE
+                    tipo = nuevo.tipo,
+                    rareza = nuevo.rareza,
+                    precio = nuevo.precio,
+                    stock = nuevo.stock,
+                    descripcion = nuevo.descripcion
+            ';
+
+            $stmt = $this->pdo->prepare($sql);
+
+            // 7.4 Iniciar transacción
+            $this->pdo->beginTransaction();
+
+            $numeroLinea = 1;
+
+            // Recorrer cada línea del CSV
+            while (($campos = fgetcsv($f, null, ';', '"', '')) !== false) {
+
+                $numeroLinea++;
+
+                // Ignorar líneas vacías
+                if ($campos === [null]) {
+                    continue;
+                }
+
+                // Comprobar el número de columnas
+                if (count($campos) !== count($esperada)) {
+                    $resultado['errores'][] =
+                        "Línea $numeroLinea: número de columnas incorrecto.";
+
+                    continue;
+                }
+
+                // Convertir columnas en array asociativo
+                $fila = array_combine($esperada, $campos);
+
+                // Validar datos
+                [$datos, $errores] = ObjetoModelo::validar($fila);
+
+                if ($errores) {
+
+                    foreach ($errores as $error) {
+                        $resultado['errores'][] =
+                            "Línea $numeroLinea: $error";
+                    }
+
+                    continue;
+                }
+
+                // Ejecutar INSERT o UPDATE
+                $stmt->execute([
+                    ':nombre' => $datos['nombre'],
+                    ':tipo' => $datos['tipo'],
+                    ':rareza' => $datos['rareza'],
+                    ':precio' => $datos['precio'],
+                    ':stock' => $datos['stock'],
+                    ':descripcion' => $datos['descripcion'] === ''
+                        ? null
+                        : $datos['descripcion']
+                ]);
+
+                // Contabilizar resultados
+                $filas = $stmt->rowCount();
+
+                if ($filas === 1) {
+                    $resultado['insertados']++;
+                } elseif ($filas === 2) {
+                    $resultado['actualizados']++;
+                }
+            }
+
+            // 7.5 Comprobar errores
+            if ($resultado['errores']) {
+
+                $this->pdo->rollBack();
+
+                // Deshacer también los contadores
+                $resultado['insertados'] = 0;
+                $resultado['actualizados'] = 0;
+
+            } else {
+
+                // Confirmar todos los cambios
+                $this->pdo->commit();
+            }
+
+            return $resultado;
+
+        } catch (Throwable $ex) {
+
+            // Deshacer cambios si existe una transacción activa
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $ex;
+
+        } finally {
+
+            // Cerrar siempre el fichero
+            fclose($f);
+        }
     }
 }
