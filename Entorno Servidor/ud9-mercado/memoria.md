@@ -7,30 +7,30 @@ Captura: Realizada
 Realizado
 
 ## Paso 5 · Login seguro e Inyección SQL
-Pendiente
+Realizado
 
 ## Paso 6 · Transacciones
-Pendiente
+Realizado
 
 ## Capturas
 
 ### Paso 1
-Pendiente
+Realizado
 
 ### Paso 2
-Pendiente
+Realizado
 
 ### Paso 4
-Pendiente
+Realizado
 
 ### Paso 5
-Pendiente
+Relizado
 
 ### Paso 6
-Pendiente
+Realizado
 
 ### Paso 7
-Pendiente
+Realizado
 
 ## Reflexión final
 Pendiente

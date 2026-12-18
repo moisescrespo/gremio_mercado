@@ -44,7 +44,6 @@ require __DIR__ . '/vistas/cabecera.php';
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <script>
-    // json_encode con JSON_HEX_TAG evita que un dato con "</script>" rompa la página
     const datos = <?= json_encode($porTipo, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
     new Chart(document.getElementById('grafica'), {
         type: 'doughnut',
