@@ -33,7 +33,7 @@ Realizado
 Realizado
 
 ## Reflexión final
-Pendiente
+Realizado
 
 ## Uso de IA
 He utilizado Microsoft Copilot como apoyo para resolver dudas técnicas y revisar el código.

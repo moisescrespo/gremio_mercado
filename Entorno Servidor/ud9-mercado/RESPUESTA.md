@@ -83,6 +83,30 @@ y actualizado 2 existentes.
 
 El catálogo incorrecto debe producir un ROLLBACK.
 
+## Paso 8 · Visualización
+
+Se muestran dos formas de visualizar datos:
+
+- Gráfica SVG generada en el servidor con PHP (oro gastado por aventurero).
+- Gráfica de dona con Chart.js en el cliente a partir del JSON emitido por PHP.
+
+Durante la prueba se corrigió el cierre prematuro de `<script>` provocado por un comentario
+con `</script>` en la plantilla, tras lo cual ambas gráficas se renderizaron correctamente.
+
+## Paso 9 · Contraste mysqli
+
+Se ejecuta la misma consulta parametrizada de precio máximo (`WHERE precio <= ?`)
+con PDO y con `mysqli` orientado a objetos (`prepare`, `bind_param`, `get_result`).
+
+Al probar distintos umbrales (`50`, `200`, `1500`), el número de filas cambia
+y ambas implementaciones devuelven exactamente los mismos resultados.
+
+## Qué me ha costado más
+
+Lo que más me ha costado ha sido depurar la visualización del Paso 8 (por el corte de `<script>`
+y la caché/montaje en Docker) y comprobar el comportamiento del filtro en el Paso 9 con distintos
+umbrales de precio, además de coordinar las pruebas de transacciones y CSV.
+
 ## Capturas
 
 ### Paso 1
@@ -105,6 +129,12 @@ El catálogo incorrecto debe producir un ROLLBACK.
 
 ### Paso 7 · Importación incorrecta
 ![Rollback CSV](cap/PASO7_1.png)
+
+### Paso 8 · Visualización
+![Visualización SVG y Chart.js](cap/PASO8.png)
+
+### Paso 9 · Contraste mysqli
+![Contraste PDO y mysqli](cap/PASO9.png)
 
 ## Uso de IA
 
